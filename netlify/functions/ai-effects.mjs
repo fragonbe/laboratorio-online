@@ -2,7 +2,7 @@
 // La clave del proveedor vive solo en la variable de entorno AI_API_KEY de Netlify.
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-const MODEL = process.env.AI_MODEL || "gemini-2.5-flash";
+const MODEL = process.env.AI_MODEL || "gemini-3.5-flash-lite";
 const MAX_BODY = 12000;
 const WINDOW_MS = 10 * 60 * 1000, PER_WINDOW = Number(process.env.AI_RATE_10MIN || 20);
 const hits = new Map(); // limitador por instancia: mejor esfuerzo, no sustituye a un límite global
