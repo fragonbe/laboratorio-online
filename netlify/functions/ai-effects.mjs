@@ -73,7 +73,11 @@ export default async (req, context) => {
       }),
       signal: AbortSignal.timeout(20000),
     });
-    if (!r.ok) return json({ error: "ia_no_disponible" }, 502);
+    if (!r.ok) {
+      let d = ""; try { d = (await r.text()).slice(0, 300).replace(/AIza[\w-]+|AQ\.[\w.-]+/g, "***"); } catch {}
+      console.error("proveedor IA", r.status, d);
+      return json({ error: "ia_no_disponible", proveedor: r.status, detalle: d }, 502);
+    }
     const j = await r.json();
     const txt = j?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
     let fx; try { fx = JSON.parse(txt); } catch { return json({ error: "respuesta_invalida" }, 502); }
