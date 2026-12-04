@@ -63,7 +63,9 @@ export default async (req, context) => {
   const user = JSON.stringify({ ids, mm: b.mm || {}, T: Number(b.T) || 22, cerrado: !!b.closed, calentando: !!b.heat, estado: String(b.ctx || "").slice(0, 3000), pista_real: String(b.pista || "").slice(0, 300) });
 
   try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
+    let r;
+    for (let i = 0; i < 3; i++) {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
@@ -73,6 +75,9 @@ export default async (req, context) => {
       }),
       signal: AbortSignal.timeout(20000),
     });
+      if (r.status !== 503 && r.status !== 429) break;
+      await new Promise(res => setTimeout(res, 1200 * (i + 1)));
+    }
     if (!r.ok) {
       let d = ""; try { d = (await r.text()).slice(0, 300).replace(/AIza[\w-]+|AQ\.[\w.-]+/g, "***"); } catch {}
       console.error("proveedor IA", r.status, d);
