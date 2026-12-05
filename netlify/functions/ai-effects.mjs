@@ -1,5 +1,5 @@
 // Calcula qué debería ocurrir cuando el simulador no tiene programada una reacción.
-// La clave del proveedor vive solo en la variable de entorno AI_API_KEY de Netlify.
+// Sin clave propia del sitio: cada centro aporta la suya (cabecera X-AI-Key) y paga su uso. La clave no se guarda ni se registra.
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 const MODEL = process.env.AI_MODEL || "gemini-3.5-flash-lite";
@@ -39,8 +39,8 @@ const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, header
 
 export default async (req, context) => {
   if (req.method !== "POST") return json({ error: "metodo" }, 405);
-  const key = process.env.AI_API_KEY;
-  if (!key) return json({ error: "ia_no_configurada" }, 503);
+  const key = (req.headers.get("x-ai-key") || "").trim();
+  if (!/^[\w.-]{20,200}$/.test(key)) return json({ error: "sin_clave" }, 401);
 
   // Si hay SESSION_SECRET se exige un token de sesión firmado (HS256). Sin él, solo límite por IP.
   const secret = process.env.SESSION_SECRET;
@@ -79,7 +79,7 @@ export default async (req, context) => {
       await new Promise(res => setTimeout(res, 1200 * (i + 1)));
     }
     if (!r.ok) {
-      let d = ""; try { d = (await r.text()).slice(0, 300).replace(/AIza[\w-]+|AQ\.[\w.-]+/g, "***"); } catch {}
+      let d = ""; try { d = (await r.text()).slice(0, 300).split(key).join("***").replace(/AIza[\w-]+|AQ\.[\w.-]+/g, "***"); } catch {}
       console.error("proveedor IA", r.status, d);
       return json({ error: "ia_no_disponible", proveedor: r.status, detalle: d }, 502);
     }
